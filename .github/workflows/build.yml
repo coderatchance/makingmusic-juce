@@ -1,0 +1,62 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+          - name: macOS
+            os: macos-latest
+          - name: Linux
+            os: ubuntu-latest
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libasound2-dev libx11-dev libxrandr-dev libxinerama-dev \
+            libxcursor-dev libxext-dev libxcomposite-dev libfreetype-dev libfontconfig1-dev \
+            libgl1-mesa-dev libgtk-3-dev
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DMM_BUILD_TESTS=ON
+
+      - name: Build
+        run: cmake --build build --config Release --parallel 4
+
+      - name: Render test
+        shell: bash
+        run: |
+          exe=$(find build -type f \( -name ScanSynthRenderTest -o -name ScanSynthRenderTest.exe \) | head -1)
+          "$exe" renders
+
+      - name: Collect plug-ins
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp -R build/MakingMusicScanSynth_artefacts/Release/VST3/*.vst3 dist/
+          if [ -d build/MakingMusicScanSynth_artefacts/Release/AU ]; then cp -R build/MakingMusicScanSynth_artefacts/Release/AU/*.component dist/; fi
+          cp -R build/MakingMusicScanSynth_artefacts/Release/Standalone/* dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MakingMusicScanSynth-${{ matrix.name }}
+          path: dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: renders-${{ matrix.name }}
+          path: renders

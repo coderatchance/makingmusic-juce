@@ -1,0 +1,9 @@
+build/
+build-*/
+cmake-build-*/
+renders/
+.vs/
+.vscode/
+.idea/
+*.xcodeproj/
+.DS_Store

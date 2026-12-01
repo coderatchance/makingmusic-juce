@@ -1,2 +1,2 @@
 # makingmusic-juce
-Delam musko z irv5 
+Delam musko z ...
